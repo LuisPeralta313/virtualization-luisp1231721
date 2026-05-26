@@ -16,7 +16,7 @@ spec:
         - name: backend
           # En GCP reemplazar con la URL real de Artifact Registry:
           # gcr.io/PROJECT_ID/backend:1.0  o  REGION-docker.pkg.dev/PROJECT_ID/REPO/backend:1.0
-          image: REPLACE_WITH_ARTIFACT_REGISTRY_URL/backend:1.0
+          image: us-central1-docker.pkg.dev/PROJECT_ID/repo-virtualizacion/backend:1.0
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 5000
