@@ -1,0 +1,64 @@
+services:
+  mongo:
+    image: mongo:7.0                        # versión fija, no :latest
+    container_name: mongo_db
+    restart: unless-stopped
+    env_file:
+      - .env                                # credenciales desde .env, nunca hardcoded
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+      MONGO_INITDB_DATABASE: ${MONGO_DB_NAME}
+    volumes:
+      - mongo_data:/data/db                 # volumen nombrado garantiza persistencia
+    networks:
+      - virt_network
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+    # Puerto deshabilitado por seguridad: MongoDB no debe exponerse al exterior.
+    # Descomenta SOLO para pruebas locales con mongosh o Compass desde el host:
+    # ports:
+    #   - "27017:27017"
+
+  backend:
+    build: ./backend
+    container_name: flask_backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      MONGO_HOST: mongo_db                  # nombre de servicio/contenedor en la red interna
+    # Puerto comentado: el frontend hace proxy inverso a /api/; el backend no necesita
+    # estar expuesto al host. Descomenta solo para debug directo con curl desde el host:
+    # ports:
+    #   - "5000:5000"
+    depends_on:
+      mongo:
+        condition: service_healthy          # espera a que mongo pase el healthcheck
+    networks:
+      - virt_network
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: vue_frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - virt_network
+
+networks:
+  virt_network:
+    driver: bridge                          # red bridge personalizada, aislada de la red default
+
+volumes:
+  mongo_data:
+    driver: local                           # volumen gestionado por Docker en el host
